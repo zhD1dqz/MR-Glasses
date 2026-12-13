@@ -15,6 +15,16 @@
 
 ## 快速运行
 
+### Windows 免安装版（x64）
+
+**[下载一键启动版 ZIP](https://github.com/zhD1dqz/MR-Glasses/releases/latest/download/MR-Glasses-Windows-x64.zip)**
+
+右键选择 **全部解压**，进入解压后的文件夹，双击 **一键启动.cmd**。点击 **打开摄像头** 或 **打开视频**，即可预览识别效果。免安装版自带 Python、运行库和三个模型，无需联网。请保留 `runtime`、`models` 和 `preview` 文件夹。
+
+### 从源码运行
+
+GitHub 的 **Code → Download ZIP** 只包含源码和模型。配置好依赖后，也可以直接双击 **一键启动.cmd** 启动。
+
 以下命令适用于 Windows PowerShell。建议使用带 Tkinter 的 64 位 Python 3.13。模型已随仓库提供，安装依赖后可以离线运行。
 
 ```powershell

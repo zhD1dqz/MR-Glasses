@@ -2,3 +2,4 @@
 * text=auto
 *.onnx binary
 *.png binary
+*.cmd text eol=crlf
