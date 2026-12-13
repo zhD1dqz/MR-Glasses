@@ -1,0 +1,12 @@
+{
+  "size": 192,
+  "channels": 1,
+  "input": "images",
+  "output": "boxes_with_quality",
+  "threshold": 0.34,
+  "fallback": {
+    "size": 256,
+    "threshold": 0.6
+  },
+  "quality_blend": 0.5
+}

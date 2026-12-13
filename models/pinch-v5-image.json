@@ -1,0 +1,15 @@
+{
+  "threshold": 0.5686260461807251,
+  "thresholds": {
+    "fpr5": 0.5686260461807251,
+    "fpr10": 0.2928534150123596
+  },
+  "size": 192,
+  "input": "hand",
+  "output": "image_scores",
+  "backbone": "mobilenetv4_conv_small_050",
+  "labels": [
+    "未捏合",
+    "捏合"
+  ]
+}

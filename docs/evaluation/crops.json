@@ -1,0 +1,35 @@
+{
+  "n": 3934,
+  "positive": 1371,
+  "near_count": 3139,
+  "conditions": "same aligned crops, predicted landmarks, entry gate and fixed global threshold, before temporal confirmation",
+  "modes": {
+    "仅21点": {
+      "tp": 1036,
+      "fp": 208,
+      "tn": 2355,
+      "fn": 335,
+      "accuracy": 0.8619725470259278,
+      "recall": 0.7556528081692195,
+      "false_positive_rate": 0.08115489660554039
+    },
+    "仅全局识别": {
+      "tp": 858,
+      "fp": 185,
+      "tn": 2378,
+      "fn": 513,
+      "accuracy": 0.822572445348246,
+      "recall": 0.6258205689277899,
+      "false_positive_rate": 0.0721810378462739
+    },
+    "融合单帧判定": {
+      "tp": 855,
+      "fp": 168,
+      "tn": 2395,
+      "fn": 516,
+      "accuracy": 0.826131164209456,
+      "recall": 0.6236323851203501,
+      "false_positive_rate": 0.06554818571985954
+    }
+  }
+}
