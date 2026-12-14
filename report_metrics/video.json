@@ -1,0 +1,22 @@
+{
+  "file": "69.2.mkv",
+  "frames": 3918,
+  "differing_output_frames": 0,
+  "timings": "CPU Fusion.process including rendering; excludes decoding, display and pointer",
+  "modes": {
+    "自适应融合": {
+      "calls": 2108,
+      "valid": 3477,
+      "mean_ms": 19.31786125525773,
+      "p50_ms": 12.806949991500005,
+      "p95_ms": 41.486305001308196
+    },
+    "每帧融合": {
+      "calls": 3477,
+      "valid": 3477,
+      "mean_ms": 20.10640574266125,
+      "p50_ms": 13.34994999342598,
+      "p95_ms": 42.0033650152618
+    }
+  }
+}
