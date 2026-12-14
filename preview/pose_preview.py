@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import cached_property
 import json
 import cv2
 import numpy as np
@@ -77,10 +78,17 @@ class Recognition:
     def __init__(self, folder, side="right"):
         self.locator = OrientedYolo(folder)
         self.tracker = DualHandTracker(self.locator, side)
-        self.student = open_student(folder)
-        self.rule = json.loads((folder / "pinch.json").read_text("utf8"))
+        self.folder = folder
         self.poses = {}
         self.primary = None
+
+    @cached_property
+    def student(self):
+        return open_student(self.folder)
+
+    @cached_property
+    def rule(self):
+        return json.loads((self.folder / "pinch.json").read_text("utf8"))
 
     def infer_crop(self, gray, matrix, box):
         crop = cv2.warpAffine(gray, matrix, (SIZE, SIZE))

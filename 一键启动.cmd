@@ -15,7 +15,7 @@ set "result=1"
 goto finish
 
 :run
-"%app_python%" -B "preview\airmouse.py" %*
+"%app_python%" -B "preview\app.py" %*
 set "result=%errorlevel%"
 
 :finish
