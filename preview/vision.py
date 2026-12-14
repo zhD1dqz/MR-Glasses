@@ -4,7 +4,7 @@ from time import perf_counter
 import cv2
 import numpy as np
 
-from detection import DeployedPinch, analyze_tracked_frame, draw_tracks
+from detection import DeployedPinch, draw_global
 from dual_hand_tracker import DualHandTracker
 from frame_ops import PinchState
 from landmarks import scale
@@ -36,13 +36,15 @@ class Fusion:
         self.reset(False)
 
     def reset(self, mirror, prefer="right"):
-        self.prefer = prefer
         self.mode = None
         side = ("left" if prefer == "right" else "right") if mirror else prefer
         self.pose.tracker = DualHandTracker(self.pose.locator, side)
         self.pose.poses.clear()
         self.pose.primary = None
         self.pose.locator.reverse = False
+        self.reset_gesture()
+
+    def reset_gesture(self):
         self.contacts = PinchState(self.v5)
         self.identity = None
         self.valid = self.calls = 0
@@ -52,7 +54,8 @@ class Fusion:
         if mode not in (ADAPTIVE, GLOBAL, GEOMETRY):
             raise ValueError(f"Unknown recognition mode: {mode}")
         if self.mode is not None and self.mode != mode:
-            self.reset(mirror, self.prefer)
+            self.pose.poses.clear()
+            self.reset_gesture()
         self.mode = mode
         start = perf_counter()
         if mode == GLOBAL:
@@ -64,18 +67,23 @@ class Fusion:
         return result
 
     def _global(self, gray, mirror):
-        # Track the hand and classify its crop without loading or running the landmark model.
-        tracker = self.pose.tracker
-        self.pose.locator.check_orientation = not any(t and t.missed < 2 for t in tracker.tracks)
-        frame = analyze_tracked_frame(gray, tracker, self.v5, pinch_state=self.contacts)
+        # Use the same association and display box as the landmark path.
+        hand, _, _ = self.pose.track(gray)
         canvas = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
-        draw_tracks(canvas, frame.primary, None, frame.state, pinch_state=frame.pinch_state, mirror=mirror)
-        if frame.primary is None:
+        if mirror:
+            cv2.flip(canvas, 1, dst=canvas)
+        if hand is None:
+            self.contacts.update(None)
             return Observation(canvas)
+        crop = hand.crop_box if hand.crop_box is not None else hand.box
+        probability = self.v5.score(gray, crop)
+        identity = self.pose.primary
+        pinched = self.contacts.update(probability, identity=identity) == "PINCH"
+        draw_global(canvas, hand.box, pinched, probability, mirror)
         self.calls += 1
         self.valid += 1
-        return Observation(canvas, identity=tracker.operation_track, pinched=frame.pinch_state == "PINCH",
-                           v5_called=True, score=frame.pinch_score)
+        return Observation(canvas, identity=identity, pinched=pinched,
+                           v5_called=True, score=probability)
 
     def _landmarks(self, gray, mirror, mode):
         hands = self.pose.process(gray, primary_only=True)

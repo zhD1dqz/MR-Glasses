@@ -137,6 +137,9 @@ class Panel:
         ttk.Button(toolbar, text="打开摄像头", command=self.open_camera).pack(side="left")
         ttk.Spinbox(toolbar, from_=0, to=15, width=3, textvariable=self.camera).pack(side="left", padx=(5, 12))
         ttk.Button(toolbar, text="打开视频", command=self.open_video).pack(side="left")
+        sample = MODELS.parent / "docs" / "demos" / "input.mp4"
+        if sample.is_file():
+            ttk.Button(toolbar, text="播放示例", command=lambda: self.open_source(str(sample))).pack(side="left", padx=(5, 0))
         ttk.Button(toolbar, text="停止", command=self.stop_source).pack(side="left", padx=5)
         ttk.Checkbutton(toolbar, text="旋转 180°", variable=self.rotate, command=self.restart).pack(side="left", padx=6)
         side = ttk.Combobox(toolbar, width=8, state="readonly", textvariable=self.side,
@@ -200,7 +203,7 @@ class Panel:
 
     def set_mode(self, _event=None):
         mode = self.mode.get()
-        self.hint.set({ADAPTIVE: "指尖接近时调用 V5", GLOBAL: "V5 识别整只手，隐藏骨架",
+        self.hint.set({ADAPTIVE: "指尖接近时调用 V5", GLOBAL: "全局识别 · 红框捏合，青框松开",
                        GEOMETRY: "根据 21 个关键点判断捏合"}[mode])
         self.worker.mode = mode
         # Drop the old overlay immediately without reopening the video.

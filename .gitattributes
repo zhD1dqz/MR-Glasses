@@ -3,3 +3,5 @@
 *.onnx binary
 *.png binary
 *.cmd text eol=crlf
+*.mp4 binary
+*.gif binary

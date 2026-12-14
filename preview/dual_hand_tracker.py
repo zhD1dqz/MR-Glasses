@@ -298,7 +298,16 @@ class DualHandTracker:
         self.frame += 1
         self.calls = 1
         self.recovery = ""
-        detections = self.detector.proposals(gray, minimum=self.low)
+        # A weak observation can continue one established hand only when it
+        # agrees with both predicted motion and the last confident appearance.
+        active = [t for t in self.tracks if t is not None]
+        single = active[0] if len(active) == 1 and active[0].hits >= 3 and active[0].missed < 3 else None
+        detections = self.detector.proposals(gray, minimum=.09 if single else self.low)
+        if single is not None:
+            predicted = single.predicted()
+            detections = [d for d in detections if d.score >= self.low or (
+                overlap(d.box[None, :], predicted)[0] >= .60
+                and float(single.template @ patch(gray, d.box)) >= .45)]
         self.candidates = [d for d in detections if d.score >= self.high]
         if self.waiting_pair:
             return self.reacquire_pair(detections, gray)

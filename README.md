@@ -4,18 +4,19 @@ MR Glasses tracks a hand in grayscale video and detects contact between the thum
 
 **[Download the portable Windows app (x64)](https://github.com/zhD1dqz/MR-Glasses/releases/latest/download/MR-Glasses-Windows-x64.zip)** · [Quick start](#quick-start) · [Models](#models) · [Architecture](#architecture) · [Evaluation](#evaluation)
 
-| Open | Pinching |
-| :---: | :---: |
-| <img src="docs/images/open.png" alt="The thumb and index finger are close but still separated" width="320"> | <img src="docs/images/pinch.png" alt="The thumb and index fingertips touch" width="320"> |
-| Fingertip gap 0.38 × palm size · geometry score −0.91 | Fingertip gap 0.04 × palm size · geometry score 2.72 |
+## Gesture demos
 
-The left example shows why fingertip distance alone can be misleading. The fingers look close in the image, yet the shape of the hand still indicates an open gesture. The landmark overlay above illustrates the geometric method. **Global Recognition** keeps the hand visible without dots or skeleton lines.
+![Synchronized comparison of the input, landmark tracking and V5 global recognition](docs/demos/comparison.gif)
+
+[Input video](docs/demos/input.mp4) · [21-landmark demo](docs/demos/landmarks.mp4) · [Global Recognition demo](docs/demos/global.mp4)
+
+The animation runs both methods on the same frames from the input video. In **Global Recognition**, a **red box** indicates a pinch and a **cyan box** indicates an open hand. The three MP4 links show the source clip and two earlier screen recordings. Their overlays differ slightly from the current preview.
 
 ## Quick start
 
 1. Download the [Windows x64 ZIP](https://github.com/zhD1dqz/MR-Glasses/releases/latest/download/MR-Glasses-Windows-x64.zip), choose **Extract All**, and open the extracted folder. The portable build includes Python, dependencies and model weights.
 2. Double-click `一键启动.cmd`. Keep the `runtime`, `models` and `preview` folders together.
-3. Select **Open Camera** (打开摄像头) or **Open Video** (打开视频). Start with camera index 0. If the view is upside down, check **Rotate 180°** (旋转 180°).
+3. Select **Play Sample** (播放示例) to try the included clip, **Open Camera** (打开摄像头) or **Open Video** (打开视频). Start with camera index 0. If the view is upside down, check **Rotate 180°** (旋转 180°).
 4. Use the top-right menu to switch modes during playback. Press **Esc** or select **Stop** (停止) to stop the preview.
 
 The interface uses Chinese labels. The side selector lets you prefer a hand on the right (画面右侧) or left (画面左侧) of the preview.
@@ -23,7 +24,7 @@ The interface uses Chinese labels. The side selector lets you prefer a hand on t
 | Mode | How it detects a pinch | Preview |
 | --- | --- | --- |
 | **Adaptive Fusion** · 自适应融合 (default) | Estimates fingertip distance and runs V5 when the tips approach or a pinch is active. | Hand box, skeleton and gesture state |
-| **Global Recognition** · 全局识别 | Runs V5 on the tracked hand crop. It skips landmark inference and the fingertip distance check. | Hand box and V5 result, no skeleton |
+| **Global Recognition** · 全局识别 | Runs V5 on the tracked hand crop. It skips landmark inference and the fingertip distance check. | Red or cyan box and V5 score, no skeleton |
 | **Landmarks Only** · 仅 21 点 | Evaluates hand geometry from 21 points without calling V5. | Hand box, skeleton and gesture state |
 
 ### Run from source
@@ -72,6 +73,8 @@ At 192 × 192, YOLO26n generates 756 candidates across three scales. One head pr
 
 ![YOLO26n feature scales, detection head, box quality head and candidate ranking](docs/images/detector.png)
 
+All modes share the same tracker, hand selection and box coordinates. When a detection is weak, an established single-hand track can keep it if both the predicted position and the hand’s appearance agree. The extra 10% margin belongs to the V5 input crop only. Switching modes keeps the track and clears the previous gesture state.
+
 ### Global Recognition
 
 V5 combines 48 local features with 128 whole-hand features from a half-width MobileNetV4 Conv-Small backbone. The [temporal filter](preview/frame_ops.py) confirms a pinch after two consecutive scores at or above 0.5686. A lower threshold of about 0.2929 helps maintain the pinch through small changes in the image.
@@ -79,6 +82,13 @@ V5 combines 48 local features with 128 whole-hand features from a half-width Mob
 ![V5 local and global features, classifier and contact thresholds](docs/images/classifier.png)
 
 ### Landmark estimation and geometry
+
+| Open | Pinching |
+| :---: | :---: |
+| <img src="docs/images/open.png" alt="The thumb and index finger are close but still separated" width="320"> | <img src="docs/images/pinch.png" alt="The thumb and index fingertips touch" width="320"> |
+| Fingertip gap 0.38 × palm size · geometry score −0.91 | Fingertip gap 0.04 × palm size · geometry score 2.72 |
+
+The left example shows why fingertip distance alone can be misleading. The fingers look close in the image, yet the shape of the hand still indicates an open gesture. The landmark overlay above illustrates the geometric method. **Global Recognition** keeps the hand visible without dots or skeleton lines.
 
 A residual encoder and decoder produce 21 heatmaps, each 48 × 48 pixels. The model estimates each joint position from the weighted center of a small window around its heatmap peak.
 
@@ -110,12 +120,14 @@ These scores measure classification on prepared hand crops. They exclude detecti
 
 ### Video replay
 
+In the [included sample](docs/demos/input.mp4), both Global Recognition and Landmarks Only drew a box on the same 278 of 288 frames. The coordinates matched on every frame with a box. The two classifiers can still disagree about fingertip contact.
+
 Each mode processed the same [3,918-frame recording](docs/evaluation/video.json). Global Recognition only needs a tracked hand box. The other modes also require usable landmarks, which explains the different valid-frame counts.
 
 | Mode | Valid frames | V5 calls | Frames labeled as pinch |
 | --- | ---: | ---: | ---: |
 | Adaptive Fusion | 3,477 | 2,108 | 108 |
-| Global Recognition | 3,727 | 3,727 | 221 |
+| Global Recognition | 3,727 | 3,727 | 243 |
 | Landmarks Only | 3,477 | 0 | 312 |
 
 The last column counts predicted frames, not distinct gestures or verified contacts. The original recordings, training data and training checkpoints remain outside this repository. To check the first 150 frames of your own recording, run the following command from the source environment.

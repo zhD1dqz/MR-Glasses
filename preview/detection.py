@@ -1,9 +1,8 @@
-from dataclasses import dataclass
 import json
 import cv2
 import numpy as np
 from dual_hand_tracker import Detection, separate
-from frame_ops import crop_hand, hand_crop_bounds, letterbox, clip_box, overlap
+from frame_ops import crop_hand, letterbox, clip_box, overlap
 
 class DeployedYolo:
     label = "YOLO"
@@ -110,61 +109,22 @@ def load_deployment(bundle, *, hands_only=False, locator_bundle=None):
     return DeployedYolo(locator_bundle or bundle, load), None if hands_only else DeployedPinch(bundle, load)
 
 
-@dataclass(frozen=True)
-class TrackedFrame:
-    primary: Detection | None
-    other: Detection | None
-    state: str
-    pinch_score: float | None
-    pinch_state: str
-
-
-def analyze_tracked_frame(gray, tracker, classifier, *, pinch_state=None):
-    primary, other = tracker.step(gray)
-    if tracker.ambiguous:
-        primary = None
-    state = "AMBIGUOUS" if tracker.ambiguous else "NO OP" if primary is None else "TRACKING"
-    if classifier is None:
-        return TrackedFrame(primary, other, state, None, "")
-    if primary is None:
-        if pinch_state is not None:
-            pinch_state.update(None)
-        return TrackedFrame(primary, other, state, None, "WAIT")
-    box = primary.crop_box if primary.crop_box is not None else primary.box
-    score = classifier.score(gray, box)
-    label = (pinch_state.update(score, identity=tracker.operation_track) if pinch_state is not None
-             else "PINCH" if score >= classifier.enter else "OPEN")
-    return TrackedFrame(primary, other, state, score, label)
-
-
-def draw_tracks(frame, primary, other, state, uncertain=(), pinch_state="", *, mirror=False):
+def draw_global(canvas, box, pinched, probability, mirror):
+    """Only the classifier sees the padded crop. Draw the original tracking box."""
+    x, y, right, bottom = box
     if mirror:
-        cv2.flip(frame, 1, dst=frame)
-
-    def display_box(box):
-        x, y, right, bottom = box
-        right, bottom = right - 1, bottom - 1
-        if mirror:
-            last_column = frame.shape[1] - 1
-            x, right = last_column - right, last_column - x
-        return x, y, right, bottom
-
-    colors = ((239, 202, 55), (100, 231, 148))
-    for detection, color, text in zip((primary, other), colors, ("OP", "OTHER"), strict=True):
-        if detection is None:
-            continue
-        crop = detection.crop_box if detection.crop_box is not None else detection.box
-        x, y, right, bottom = display_box(hand_crop_bounds(crop, frame.shape))
-        cv2.rectangle(frame, (x, y), (right, bottom), color, 3, cv2.LINE_AA)
-        cv2.putText(frame, f"{text} {detection.score:.2f}", (x + 4, max(y - 7, 18)),
-                    cv2.FONT_HERSHEY_SIMPLEX, .56, color, 2, cv2.LINE_AA)
-    for candidate in uncertain:
-        x, y, right, bottom = display_box(candidate.box)
-        cv2.rectangle(frame, (x, y), (right, bottom), (192, 192, 192), 2, cv2.LINE_AA)
-    label = f"GRAY YOLO  |  {state}"
-    if pinch_state:
-        label += f"  |  V5 {pinch_state}"
+        x, right = canvas.shape[1] - right, canvas.shape[1] - x
+    color = (0, 0, 255) if pinched else (239, 202, 55)
+    thickness = max(3, round(min(canvas.shape[:2]) / 180))
+    cv2.rectangle(canvas, (x, y), (right - 1, bottom - 1), color, thickness, cv2.LINE_AA)
+    label = f"V5 {'PINCH' if pinched else 'OPEN'}  {probability:.2f}"
     font = cv2.FONT_HERSHEY_SIMPLEX
-    width = cv2.getTextSize(label, font, .62, 2)[0][0]
-    cv2.rectangle(frame, (10, 10), (30 + width, 41), (27, 27, 27), -1)
-    cv2.putText(frame, label, (20, 32), font, .62, colors[0], 2, cv2.LINE_AA)
+    scale = max(.56, min(canvas.shape[:2]) / 900)
+    (width, height), base = cv2.getTextSize(label, font, scale, 2)
+    left = max(0, min(x, canvas.shape[1] - width - 16))
+    top = y - height - base - 12
+    if top < 0:
+        top = y
+    cv2.rectangle(canvas, (left, top), (left + width + 16, top + height + base + 12), color, -1)
+    ink = (255, 255, 255) if pinched else (28, 28, 28)
+    cv2.putText(canvas, label, (left + 8, top + height + 5), font, scale, ink, 2, cv2.LINE_AA)

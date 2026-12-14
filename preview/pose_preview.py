@@ -128,7 +128,7 @@ class Recognition:
             return self.acquire(gray, box, span=1.45)
         return result
 
-    def process(self, gray, *, primary_only=False):
+    def track(self, gray):
         self.locator.check_orientation = not any(t and t.missed < 2 for t in self.tracker.tracks)
         main, other = self.tracker.step(gray)
         frame = self.tracker.frame
@@ -136,7 +136,7 @@ class Recognition:
                       if t in self.tracker.tracks and frame - p.frame <= 3}
         if self.tracker.ambiguous:
             self.poses.clear()
-            return []
+            return None, None, None
         primary = self.tracker.operation_track
         secondary = next((t for t in self.tracker.tracks if t is not primary), None)
         if other is not None and secondary is self.primary:
@@ -144,6 +144,12 @@ class Recognition:
             primary, secondary = secondary, primary
         if main is not None:
             self.primary = primary
+        return main, other, secondary
+
+    def process(self, gray, *, primary_only=False):
+        main, other, secondary = self.track(gray)
+        frame = self.tracker.frame
+        primary = self.primary
         hands = []
         for detection, track, name in ((main, primary, "MAIN"), (other, secondary, "OTHER")):
             if detection is None or track is None or (primary_only and name != "MAIN"):
